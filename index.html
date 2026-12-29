@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+ <title>AI Command Launcher v2.1 · 跨平台雲端總控台</title>
+ <style>
+ :root {
+ --paper: #FCF9F2;
+ --card: #F4EFE6;
+ --card-white: #FFFDF9;
+ --hairline: #E6DFD3;
+ --ink: #2C302E;
+ --muted: #6E736F;
+ --pine: #3A5F4B;
+ --pine-hover: #2E4D3C;
+ --terracotta: #C45B4D;
+ --ochre: #C88D32;
+ --moss: #4E7E5F;
+ --mist: #5B7A94;
+ --radius: 12px;
+ --radius-sm: 10px;
+ --shadow: 0 2px 10px rgba(44, 48, 46, 0.04);
+ }
+
+ * { box-sizing: border-box; }
+ html, body { margin: 0; padding: 0; max-width: 100vw; overflow-x: hidden; }
+ body {
+ background-color: var(--paper);
+ color: var(--ink);
+ font-family: "Inter", "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+ line-height: 1.6;
+ -webkit-font-smoothing: antialiased;
+ min-height: 100vh;
+ display: flex;
+ flex-direction: column;
+ }
+
+ .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 16px; }
+ .hidden { display: none !important; }
+ .flex { display: flex; }
+ .flex-col { flex-direction: column; }
+ .flex-wrap { flex-wrap: wrap; }
+ .items-center { align-items: center; }
+ .justify-between { justify-content: space-between; }
+ .justify-end { justify-content: flex-end; }
+ .gap-1 { gap: 4px; }
+ .gap-2 { gap: 8px; }
+ .gap-3 { gap: 12px; }
+ .gap-4 { gap: 16px; }
+ .flex-1 { flex: 1 1 0%; }
+ .shrink-0 { flex-shrink: 0; }
+ .min-w-0 { min-width: 0; }
+ .w-full { width: 100%; }
+ .mt-1 { margin-top: 4px; }
+ .mt-2 { margin-top: 8px; }
+ .mb-1 { margin-bottom: 4px; }
+ .space-y-2 > * + * { margin-top: 8px; }
+ .space-y-3 > * + * { margin-top: 12px; }
+ .space-y-4 > * + * { margin-top: 16px; }
+
+ .grid { display: grid; }
+ .grid-intents { grid-template-columns: 1fr; gap: 12px; }
+ .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+ .grid-3 { grid-template-columns: 1fr; gap: 12px; }
+ @media (min-width: 640px) {
+ .grid-intents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ }
+ @media (min-width: 900px) {
+ .container { padding: 0 24px; }
+ .grid-intents { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+ .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ }
+
+ .text-xs { font-size: 12px; }
+ .text-sm { font-size: 14px; }
+ .text-base { font-size: 15px; }
+ .text-lg { font-size: 18px; }
+ .font-medium { font-weight: 500; }
+ .font-semibold { font-weight: 600; }
+ .text-muted { color: var(--muted); }
+ .text-pine { color: var(--pine); }
+ .text-alert { color: var(--terracotta); }
+ .text-ochre { color: #8F6017; }
+ .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+ .techo-header {
+ position: sticky; top: 0; z-index: 30;
+ background: rgba(252, 249, 242, 0.96);
+ backdrop-filter: blur(8px);
+ border-bottom: 1px solid var(--hairline);
+ }
+ .techo-card {
+ background: var(--card-white);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius);
+ box-shadow: var(--shadow);
+ padding: 18px;
+ }
+ .techo-surface {
+ background: var(--card);
+ border: 1px solid var(--hairline);
+ border-radius: var(--radius-sm);
+ padding: 14px;
+ }
+ .section-head {
+ display: flex; align-items: center; justify-content: space-between; gap: 8px;
+ padding-bottom: 10px; margin-bottom: 14px;
+ border-bottom: 1px solid var(--hairline);
+ }
+
+ /* Intent Big Cards */
+ .intent-card {
+ background: var(--card-white);
+ border: 1.5px solid var(--hairline);
+ border-radius: var(--radius);
+ padding: 14px;
+ text-align: left;
+ cursor: pointer;
+ display: flex;
+ flex-direction: column;
+ justify-content: space-between;
+ gap: 8px;
+ min-height: 108px;
+ transition: all 0.16s ease;
+ }
+ .intent-card:hover { border-color: var(--pine); transform: translateY(-1px); }
+ .intent-card.active {
+ background: rgba(58, 95, 75, 0.08);
+ border-color: var(--pine);
+ box-shadow: 0 0 0 2px rgba(58, 95, 75, 0.14);
+ }
+
+ /* Controls (44px accessible targets) */
+ button {
+ font-family: inherit; cursor: pointer; border: none;
+ display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+ transition: all 0.15s ease;
+ }
+ .btn-primary {
+ background: var(--pine); color: var(--paper);
+ border-radius: var(--radius-sm); padding: 0 16px; min-height: 44px;
+ font-size: 14px; font-weight: 500;
+ }
+ .btn-primary:hover { background: var(--pine-hover); }
+ .btn-secondary {
+ background: var(--card); color: var(--ink);
+ border: 1px solid var(--hairline); border-radius: var(--radius-sm);
+ padding: 0 12px; min-height: 44px; font-size: 13px; font-weight: 500;
+ }
+ .btn-secondary:hover { background: #EBE4D8; }
+ .btn-sm { min-height: 36px; padding: 0 10px; font-size: 12px; }
+
+ .techo-input {
+ width: 100%; background: var(--card-white); border: 1px solid var(--hairline);
+ border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px;
+ font-size: 14px; font-family: inherit; color: var(--ink);
+ }
+ textarea.techo-input { min-height: 84px; resize: vertical; line-height: 1.55; }
+ .techo-input:focus { outline: none; border-color: var(--pine); box-shadow: 0 0 0 3px rgba(58, 95, 75, 0.12); }
+
+ .chip {
+ background: var(--card-white); color: var(--muted); border: 1px solid var(--hairline);
+ border-radius: 999px; padding: 0 12px; min-height: 36px; font-size: 12px; font-weight: 500;
+ }
+ .chip.active { background: var(--pine); border-color: var(--pine); color: var(--paper); }
+
+ .badge {
+ display: inline-flex; align-items: center; padding: 2px 9px;
+ border-radius: 999px; font-size: 11px; font-weight: 500;
+ }
+ .badge-seen { background: rgba(78, 126, 95, 0.12); color: #366347; border: 1px solid rgba(78, 126, 95, 0.28); }
+ .badge-inferred { background: rgba(200, 141, 50, 0.14); color: #8F6017; border: 1px solid rgba(200, 141, 50, 0.30); }
+ .badge-mist { background: rgba(91, 122, 148, 0.13); color: #3E5A70; border: 1px solid rgba(91, 122, 148, 0.28); }
+ .badge-neutral { background: var(--card); color: var(--ink); border: 1px solid var(--hairline); }
+
+ .mode-switch {
+ display: inline-flex; background: var(--card); border: 1px solid var(--hairline);
+ border-radius: var(--radius-sm); padding: 3px; gap: 3px;
+ }
+ .mode-btn {
+ background: transparent; color: var(--muted); border-radius: 8px;
+ padding: 0 12px; min-height: 36px; font-size: 12px; font-weight: 500;
+ }
+ .mode-btn.active { background: var(--pine); color: var(--paper); }
+
+ .mobile-bar {
+ position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+ background: rgba(255, 253, 249, 0.97); backdrop-filter: blur(8px);
+ border-top: 1px solid var(--hairline);
+ display: grid; grid-template-columns: repeat(4, 1fr);
+ padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 4px;
+ }
+ .mobile-bar-btn {
+ flex-direction: column; gap: 2px; background: transparent;
+ color: var(--muted); min-height: 48px; border-radius: 10px; font-size: 11px; font-weight: 500;
+ }
+ .mobile-bar-btn.active { background: rgba(58, 95, 75, 0.1); color: var(--pine); font-weight: 600; }
+
+ .toast {
+ position: fixed; bottom: 84px; right: 18px; z-index: 80;
+ background: var(--ink); color: var(--paper); padding: 10px 16px;
+ border-radius: var(--radius-sm); font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+ max-width: calc(100vw - 36px);
+ }
+
+ main { flex: 1; padding: 18px 0 96px; }
+ @media (min-width: 768px) {
+ .mobile-bar { display: none; }
+ .toast { bottom: 20px; }
+ main { padding: 24px 0 40px; }
+ }
+ .icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+ </style>
+</head>
+<body>
+
+ <header class="techo-header">
+ <div class="container">
+ <div class="flex flex-wrap items-center justify-between gap-3" style="padding: 12px 0;">
+ <div class="flex items-center gap-3 min-w-0">
+ <div class="flex items-center justify-center shrink-0" style="width:40px;height:40px;border-radius:10px;background:var(--pine);color:var(--paper);">
+ <svg class="icon" style="width:20px;height:20px;" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+ </div>
+ <div class="min-w-0">
+ <div class="flex items-center gap-2">
+ <h1 class="text-base font-semibold truncate" style="margin:0;">AI Command Launcher</h1>
+ <span class="badge badge-seen">v2.1 離線總控台</span>
+ </div>
+ <p class="text-xs text-muted truncate" style="margin:0;">5 大意圖入口 · 30 秒極速派單 · 跨台接力</p>
+ </div>
+ </div>
+ <div class="flex items-center gap-2">
+ <div class="mode-switch" role="group" aria-label="模式切換">
+ <button type="button" id="btnModeFast" class="mode-btn active">30 秒極速</button>
+ <button type="button" id="btnModeDeep" class="mode-btn">深度設定</button>
+ </div>
+ <button type="button" id="btnReuseLast" class="btn-secondary btn-sm">沿用上次</button>
+ </div>
+ </div>
+ </div>
+ </header>
+
+ <main class="container space-y-4">
+
+ <!-- 01 · 5 INTENT BIG BUTTONS -->
+ <section class="space-y-2">
+ <div class="flex items-center justify-between">
+ <span class="text-xs font-semibold text-pine">01 · 你而家想做咩？（揀一粒意圖大掣）</span>
+ <span class="text-xs text-muted">支援 Ctrl+V 直接貼上訊息／網址</span>
+ </div>
+ <div class="grid grid-intents" id="intentGrid">
+ <button type="button" class="intent-card active" data-console="reply">
+ <div class="flex items-center justify-between w-full">
+ <span class="badge badge-seen">覆客／談判</span>
+ <span class="text-xs text-muted">v3.2</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold">問題回答模擬器</div>
+ <div class="text-xs text-muted mt-1">WhatsApp / OTA / 供應商棘手回覆</div>
+ </div>
+ </button>
+
+ <button type="button" class="intent-card" data-console="build">
+ <div class="flex items-center justify-between w-full">
+ <span class="badge badge-mist">起 App／改系統</span>
+ <span class="text-xs text-muted">v1.2</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold">施工團派工台</div>
+ <div class="text-xs text-muted mt-1">起 Web App、互動網頁或改舊系統</div>
+ </div>
+ </button>
+
+ <button type="button" class="intent-card" data-console="committee">
+ <div class="flex items-center justify-between w-full">
+ <span class="badge badge-inferred">重大決策</span>
+ <span class="text-xs text-muted">v2.1</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold">8 人 AI 委員會</div>
+ <div class="text-xs text-muted mt-1">開大會、7 維度評分、紅隊拆雷</div>
+ </div>
+ </button>
+
+ <button type="button" class="intent-card" data-console="rehearsal">
+ <div class="flex items-center justify-between w-full">
+ <span class="badge badge-neutral">事前練對話</span>
+ <span class="text-xs text-muted">v2.2</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold">事前預演控制台</div>
+ <div class="text-xs text-muted mt-1">1v1 / 圓桌模擬談判與 A/B 開場白</div>
+ </div>
+ </button>
+
+ <button type="button" class="intent-card" data-console="rea">
+ <div class="flex items-center justify-between w-full">
+ <span class="badge badge-seen">拆圖／拆網頁</span>
+ <span class="text-xs text-muted">v2.1</span>
+ </div>
+ <div>
+ <div class="text-sm font-semibold">REA × 5S 逆向重塑</div>
+ <div class="text-xs text-muted mt-1">實證拆解相片、網頁、包裝再重塑</div>
+ </div>
+ </button>
+ </div>
+ </section>
+
+ <!-- 02 · WORKSPACE & 1-CLICK PRESETS -->
+ <section class="techo-card space-y-4" id="workspaceCard">
+ <div class="section-head">
+ <div>
+ <span id="activeConsoleTitle" class="text-base font-semibold text-pine">問題回答模擬器 · 覆客與談判</span>
+ <div id="activeConsoleSub" class="text-xs text-muted">貼入對方訊息或輸入重點，30 秒生成即用回覆指令。</div>
+ </div>
+ <button type="button" id="btnQuickPaste" class="btn-secondary btn-sm">貼上剪貼簿</button>
+ </div>
+
+ <!-- 1-Click Business Presets -->
+ <div class="space-y-1">
+ <div class="text-xs text-muted">一鍵情景包（自動帶入業務背景）：</div>
+ <div class="flex flex-wrap gap-2" id="presetChips">
+ <button type="button" class="chip active" data-preset="general">通用任務</button>
+ <button type="button" class="chip" data-preset="hotel">曼谷酒店營運 (Resort V / SWM)</button>
+ <button type="button" class="chip" data-preset="welly">Welly 1:64 泰國項目</button>
+ <button type="button" class="chip" data-preset="supplier">供應商／報價談判</button>
+ </div>
+ </div>
+
+ <!-- Core Fast Inputs -->
+ <div class="grid grid-2">
+ <div style="grid-column: 1 / -1;">
+ <label id="lblMainInput" for="fMainInput" class="text-xs font-medium mb-1" style="display:block;">核心事項／對方原話／想重塑嘅目標 *</label>
+ <textarea id="fMainInput" rows="3" class="techo-input" placeholder="直接輸入或按 Ctrl+V 貼上對方訊息、網址、需求..."></textarea>
+ </div>
+
+ <div>
+ <label for="fTargetPlatform" class="text-xs font-medium mb-1" style="display:block;">交俾邊個平台執行？</label>
+ <select id="fTargetPlatform" class="techo-input">
+ <option value="Gemini_App">Gemini App（對話直出／即刻處理）</option>
+ <option value="Antigravity">Antigravity（05 Inbox · 寫碼／起 App／深爬）</option>
+ <option value="Gro_Main">Gro Main（06 Inbox · 紅隊拆雷／市場批判）</option>
+ </select>
+ </div>
+
+ <div>
+ <label id="lblModeSelect" for="fSubMode" class="text-xs font-medium mb-1" style="display:block;">執行模式／語氣</label>
+ <select id="fSubMode" class="techo-input"></select>
+ </div>
+ </div>
+
+ <!-- Deep Mode Optional Fields -->
+ <div id="deepFields" class="hidden grid grid-2" style="padding-top:12px;border-top:1px solid var(--hairline);">
+ <div>
+ <label for="fRefs" class="text-xs font-medium mb-1" style="display:block;">參考檔案／連結（每行一條）</label>
+ <textarea id="fRefs" rows="2" class="techo-input mono text-xs" placeholder="貼上 Drive 連結、GitHub Repo 或檔名..."></textarea>
+ </div>
+ <div>
+ <label for="fGuardrail" class="text-xs font-medium mb-1" style="display:block;">底線／必須避開</label>
+ <textarea id="fGuardrail" rows="2" class="techo-input text-xs" placeholder="例如：唔可以退全款、保留現有風格..."></textarea>
+ </div>
+ </div>
+
+ <!-- Primary Actions + Cross-Console Handoff -->
+ <div class="techo-surface space-y-3">
+ <div class="flex flex-wrap gap-2">
+ <button type="button" id="btnGenerateAndCopy" class="btn-primary flex-1">一鍵生成並複製派單</button>
+ <button type="button" id="btnDownloadYaml" class="btn-secondary">下載 .md 派單</button>
+ </div>
+
+ <div class="flex flex-wrap items-center justify-between gap-2" style="padding-top:8px;border-top:1px solid var(--hairline);">
+ <span class="text-xs text-muted">跨控制台一鍵接力（自動帶走目前內容）：</span>
+ <div class="flex flex-wrap gap-2" id="handoffBar"></div>
+ </div>
+ </div>
+
+ <!-- Live Output Preview -->
+ <div id="outputBox" class="hidden space-y-2">
+ <div class="flex items-center justify-between">
+ <span id="outputNextStepHint" class="text-xs font-semibold text-pine">已生成派單</span>
+ <button type="button" id="btnCopyAgain" class="btn-secondary btn-sm">再次複製</button>
+ </div>
+ <textarea id="fOutputPreview" rows="9" class="techo-input mono text-xs"></textarea>
+ </div>
+ </section>
+
+ <!-- 03 · RECENT 5 CROSS-CONSOLE RECORDS -->
+ <section class="techo-card space-y-3" id="historySection">
+ <div class="section-head">
+ <span class="text-sm font-semibold text-pine">03 · 最近 5 筆跨台紀錄（撳一下即刻接續）</span>
+ <button type="button" id="btnClearHistory" class="btn-secondary btn-sm">清空紀錄</button>
+ </div>
+ <div id="recentList" class="space-y-2"></div>
+ </section>
+
+ </main>
+
+ <!-- 375px Mobile Sticky Bottom Bar -->
+ <nav class="mobile-bar" aria-label="手機快捷列">
+ <button type="button" class="mobile-bar-btn active" data-mact="top">
+ <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+ <span>選控制台</span>
+ </button>
+ <button type="button" class="mobile-bar-btn" data-mact="paste">
+ <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+ <span>貼上素材</span>
+ </button>
+ <button type="button" class="mobile-bar-btn" data-mact="dispatch">
+ <svg class="icon" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+ <span>一鍵派單</span>
+ </button>
+ <button type="button" class="mobile-bar-btn" data-mact="history">
+ <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+ <span>最近紀錄</span>
+ </button>
+ </nav>
+
+ <div id="toastEl" class="hidden toast" role="status" aria-live="polite"><span id="toastText">已完成</span></div>
+
+ <script>
+ (function () {
+ const HISTORY_KEY = 'ai_cmd_launcher_v2_history';
+ const LAST_STATE_KEY = 'ai_cmd_launcher_v2_last';
+
+ const CONSOLES = {
+ reply: {
+ name: '問題回答模擬器 · 覆客與談判',
+ sub: '貼入對方訊息或輸入重點，30 秒生成即用回覆指令。',
+ mainLabel: '對方原話／客訴／談判情況 *',
+ modes: ['專業禮貌（穩陣保關係）', '溫和企硬（守底線唔讓步）', '高情商降溫（拆彈止血）', 'A/B/C 三版本比較'],
+ handoffs: [
+ { target: 'build', label: '轉交施工團（改系統流程）' },
+ { target: 'rehearsal', label: '轉去事前預演（練談判）' }
+ ],
+ trigger: '【啟動問題回答模擬器 v3.2】'
+ },
+ build: {
+ name: '施工團派工台 · 起 App 與改系統',
+ sub: '講清楚想新起定改舊，系統自動整理派單格式。',
+ mainLabel: '想新起咩 App／改邊個舊功能？*',
+ modes: ['全新起單檔互動 HTML（離線版）', '原地升級現有控制台', '打包 Antigravity 全棧施工', '先做低成本 Pilot 原型'],
+ handoffs: [
+ { target: 'committee', label: '轉交 8 人委員會（評 ROI）' },
+ { target: 'rea', label: '轉去 REA × 5S（先拆競品）' }
+ ],
+ trigger: '【施工團派工單 v1.2】'
+ },
+ committee: {
+ name: '8 人私人 AI 委員會 · 重大決策',
+ sub: '重大投資、轉型或複雜專案，啟動 8 位專家獨立評分與交叉質詢。',
+ mainLabel: '需要委員會拍板嘅決策或專案 *',
+ modes: ['快速模式（直出判斷／風險／行動）', '深度模式（全三階段＋7 維度評分）', '紅隊模式（專攻搵死穴與避雷）', '執行模式（COO 拆 Owner／死線／KPI）'],
+ handoffs: [
+ { target: 'rehearsal', label: '拍板後轉去事前預演' },
+ { target: 'build', label: '拍板後轉交施工團落地' }
+ ],
+ trigger: '【啟動 8 人私人 AI 委員會 v2.1】'
+ },
+ rehearsal: {
+ name: '事前預演控制台 · 角色與對話演練',
+ sub: '開會或談判前 1 分鐘快速練開場白、踩底線測試與 A/B 比較。',
+ mainLabel: '對手角色＋今次傾咩＋你想攞到咩結果 *',
+ modes: ['30 秒極速練開場白 (A/B 比較)', '1v1 硬碰硬談判模擬', '多人圓桌壓力測試', '輕鬆傾計／關係維護'],
+ handoffs: [
+ { target: 'reply', label: '練完轉去問題回答模擬器寫稿' },
+ { target: 'committee', label: '太棘手轉交 8 人委員會' }
+ ],
+ trigger: '【啟動事前預演控制台 v3.0】'
+ },
+ rea: {
+ name: 'REA × 5S 逆向資源重塑 · 拆圖／拆網頁',
+ sub: '嚴格區分 Seen / Inferred / Unknown，將現有相片、網頁或包裝重塑成新版。',
+ mainLabel: '想逆向拆解嘅相片描述、網址或產品重塑目標 *',
+ modes: ['網頁／App 架構逆向重塑', '實拍相片／視覺 5S 溯源', '實體產品／包裝逆向', '文件／工作流拆解'],
+ handoffs: [
+ { target: 'build', label: '拆完即轉交施工團起新版' },
+ { target: 'committee', label: '轉交 8 人委員會做紅隊審查' }
+ ],
+ trigger: '【REA × 5S 逆向資源重塑任務單 v2.1】'
+ }
+ };
+
+ const PRESETS = {
+ general: { label: '通用任務', refs: '', guardrail: '保持廣東話＋柔和日式手帳風格，優先考慮 ROI 與下檔風險。' },
+ hotel: {
+ label: '曼谷酒店營運 (Resort V / SWM)',
+ refs: '07_SHARED_DB_共用資料庫/Bangkok_Hotels_Ops\nExely PMS / Agoda / Booking.com',
+ guardrail: '守住房價與評價底線，避免違規承諾退款或損害 OTA 評分。'
+ },
+ welly: {
+ label: 'Welly 1:64 泰國項目',
+ refs: '07_SHARED_DB_共用資料庫/Welly_Thailand_Project\nTISI / FBA / DBD 合規清單',
+ guardrail: '嚴格遵守泰國 TISI 玩具合規與商業條款，未核實數據必須標註 [待核實]。'
+ },
+ supplier: {
+ label: '供應商／報價談判',
+ refs: '07_SHARED_DB_共用資料庫/Vendor_Quotes',
+ guardrail: '先問清 MOQ、交期與隱藏費用，絕唔即時答應首輪報價。'
+ }
+ };
+
+ let activeConsole = 'reply';
+ let activePreset = 'general';
+ let isDeepMode = false;
+ let history = [];
+ let toastTimer = null;
+
+ const $ = (id) => document.getElementById(id);
+
+ function showToast(msg) {
+ $('toastText').textContent = msg;
+ $('toastEl').classList.remove('hidden');
+ if (toastTimer) clearTimeout(toastTimer);
+ toastTimer = setTimeout(() => $('toastEl').classList.add('hidden'), 3000);
+ }
+
+ function copyText(text, msg) {
+ if (navigator.clipboard && navigator.clipboard.writeText) {
+ navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+ } else { fallbackCopy(text, msg); }
+ }
+ function fallbackCopy(text, msg) {
+ const ta = document.createElement('textarea');
+ ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+ document.body.appendChild(ta); ta.select();
+ try { document.execCommand('copy'); showToast(msg); } catch (e) { showToast('請手動複製'); }
+ document.body.removeChild(ta);
+ }
+
+ function renderConsoleUI() {
+ const c = CONSOLES[activeConsole];
+ $('activeConsoleTitle').textContent = c.name;
+ $('activeConsoleSub').textContent = c.sub;
+ $('lblMainInput').textContent = c.mainLabel;
+ $('fSubMode').innerHTML = c.modes.map((m) => `<option value="${m}">${m}</option>`).join('');
+ document.querySelectorAll('.intent-card').forEach((card) => {
+ card.classList.toggle('active', card.dataset.console === activeConsole);
+ });
+ $('handoffBar').innerHTML = c.handoffs.map((h) => `
+ <button type="button" class="btn-secondary btn-sm handoff-jump-btn" data-target="${h.target}">→ ${h.label}</button>
+ `).join('');
+ }
+
+ function applyPreset(key) {
+ activePreset = key;
+ const p = PRESETS[key];
+ document.querySelectorAll('#presetChips .chip').forEach((ch) => {
+ ch.classList.toggle('active', ch.dataset.preset === key);
+ });
+ $('fRefs').value = p.refs;
+ $('fGuardrail').value = p.guardrail;
+ }
+
+ function buildDispatchPayload() {
+ const c = CONSOLES[activeConsole];
+ const p = PRESETS[activePreset];
+ const target = $('fTargetPlatform').value;
+ const mainText = ($('fMainInput').value || '').trim();
+ const subMode = $('fSubMode').value;
+ const refsList = ($('fRefs').value || '').split('\n').map((s) => s.trim()).filter(Boolean);
+ const guardrail = ($('fGuardrail').value || '').trim();
+ const today = new Date().toISOString().slice(0, 10);
+
+ if (target === 'Gemini_App') {
+ return [
+ c.trigger,
+ `業務情景：${p.label}`,
+ `執行模式：${subMode}`,
+ ``,
+ `## 核心事項`,
+ mainText || '（待補充）',
+ refsList.length ? `\n## 參考檔案與連結\n${refsList.map((r) => `- ${r}`).join('\n')}` : '',
+ guardrail ? `\n## 底線與約束\n- ${guardrail}` : ''
+ ].filter(Boolean).join('\n');
+ }
+
+ const isAG = target === 'Antigravity';
+ const isolated = isAG ? '["Grok_Bot"]' : '["Antigravity"]';
+ const inbox = isAG
+ ? 'AI_CORE_HUB/05_ANTIGRAVITY_HANDOFF/01_INBOX_待執行/'
+ : 'GrokBot_Only_Hub/06_GRO_HANDOFF/01_INBOX_待執行/';
+ const refsYaml = refsList.length ? refsList.map((r) => ` - "${r.replace(/"/g, '\\"')}"`).join('\n') : ' - "無附加實檔"';
+
+ return [
+ `---`,
+ `target_agent: "${target}"`,
+ isAG ? `dispatch_mode: "BUILD_OR_UPGRADE"` : `dispatch_to_sub_bots: "auto"`,
+ `isolated_from: ${isolated}`,
+ `status: "READY"`,
+ `created_at: "${today}"`,
+ `inbox_path: "${inbox}"`,
+ `source_console: "${c.name}"`,
+ `business_preset: "${p.label}"`,
+ `execution_mode: "${subMode}"`,
+ `source_refs:`,
+ refsYaml,
+ `---`,
+ ``,
+ `# 【雲端收皮派單 · ${target}】`,
+ ``,
+ `## 01 · 核心任務`,
+ mainText || '（待補充）',
+ ``,
+ `## 02 · 底線與約束`,
+ guardrail || '保持柔和日式手帳風格與零衝突隔離規則。',
+ ``,
+ `## 03 · 交付回傳`,
+ `完成後請將成果寫入對應 02_OUTBOX_已完成，待我返 Gemini App 驗收。`
+ ].join('\n');
+ }
+
+ function saveHistory(entry) {
+ history.unshift(entry);
+ history = history.slice(0, 5);
+ try {
+ localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+ localStorage.setItem(LAST_STATE_KEY, JSON.stringify(entry));
+ } catch (e) {}
+ renderHistory();
+ }
+
+ function renderHistory() {
+ const box = $('recentList');
+ if (!history.length) {
+ box.innerHTML = `<p class="text-xs text-muted" style="margin:0;">暫無跨台紀錄，派發第一張單後會自動保存於此。</p>`;
+ return;
+ }
+ box.innerHTML = history.map((h, i) => `
+ <div class="flex flex-wrap items-center justify-between gap-2 techo-surface" style="padding:10px 12px;">
+ <div class="min-w-0 flex-1">
+ <div class="flex flex-wrap items-center gap-1">
+ <span class="badge badge-seen">${CONSOLES[h.console]?.name.split(' · ')[0] || h.console}</span>
+ <span class="badge badge-mist">${h.target}</span>
+ <span class="text-xs text-muted">${h.time}</span>
+ </div>
+ <div class="text-xs truncate mt-1">${(h.mainText || '').replace(/</g, '&lt;')}</div>
+ </div>
+ <button type="button" class="btn-secondary btn-sm load-hist-btn" data-idx="${i}">載入接續</button>
+ </div>
+ `).join('');
+ }
+
+ function triggerGenerate() {
+ const mainText = ($('fMainInput').value || '').trim();
+ if (!mainText) { showToast('請先輸入核心事項或貼上素材'); $('fMainInput').focus(); return; }
+ const payload = buildDispatchPayload();
+ const target = $('fTargetPlatform').value;
+ $('fOutputPreview').value = payload;
+ $('outputBox').classList.remove('hidden');
+
+ const nextHint = target === 'Gemini_App'
+ ? '已複製！直接貼返 Gemini 對話即刻執行。'
+ : (target === 'Antigravity'
+ ? '已複製 YAML！貼返 Gemini 代投 05 Inbox，再去 Antigravity 講「收波」。'
+ : '已複製 YAML！貼返 Gemini 代投 06 Inbox，再去 Gro 講「收波」。');
+ $('outputNextStepHint').textContent = nextHint;
+
+ copyText(payload, nextHint);
+ saveHistory({
+ console: activeConsole,
+ preset: activePreset,
+ target,
+ subMode: $('fSubMode').value,
+ mainText,
+ refs: $('fRefs').value,
+ guardrail: $('fGuardrail').value,
+ time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' })
+ });
+ }
+
+ function bindEvents() {
+ $('intentGrid').addEventListener('click', (e) => {
+ const card = e.target.closest('.intent-card');
+ if (!card) return;
+ activeConsole = card.dataset.console;
+ renderConsoleUI();
+ });
+
+ $('presetChips').addEventListener('click', (e) => {
+ const ch = e.target.closest('.chip');
+ if (!ch) return;
+ applyPreset(ch.dataset.preset);
+ showToast(`已套用「${PRESETS[ch.dataset.preset].label}」情景包`);
+ });
+
+ $('btnModeFast').addEventListener('click', () => {
+ isDeepMode = false;
+ $('btnModeFast').classList.add('active'); $('btnModeDeep').classList.remove('active');
+ $('deepFields').classList.add('hidden');
+ });
+ $('btnModeDeep').addEventListener('click', () => {
+ isDeepMode = true;
+ $('btnModeDeep').classList.add('active'); $('btnModeFast').classList.remove('active');
+ $('deepFields').classList.remove('hidden');
+ });
+
+ $('btnQuickPaste').addEventListener('click', async () => {
+ try {
+ const txt = await navigator.clipboard.readText();
+ if (txt) { $('fMainInput').value = txt; showToast('已從剪貼簿貼入核心事項'); return; }
+ } catch (e) {}
+ showToast('請於輸入框按 Ctrl+V / 長按貼上');
+ $('fMainInput').focus();
+ });
+
+ $('btnGenerateAndCopy').addEventListener('click', triggerGenerate);
+ $('btnCopyAgain').addEventListener('click', () => copyText($('fOutputPreview').value, '已再次複製派單'));
+
+ $('btnDownloadYaml').addEventListener('click', () => {
+ const payload = buildDispatchPayload();
+ const blob = new Blob([payload], { type: 'text/markdown;charset=utf-8' });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = `LAUNCHER_${activeConsole.toUpperCase()}_${new Date().toISOString().slice(0, 10)}.md`;
+ document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+ showToast('已下載 .md 派單檔案');
+ });
+
+ $('handoffBar').addEventListener('click', (e) => {
+ const btn = e.target.closest('.handoff-jump-btn');
+ if (!btn) return;
+ const next = btn.dataset.target;
+ activeConsole = next;
+ renderConsoleUI();
+ showToast(`已帶住內容接力切換至「${CONSOLES[next].name.split(' · ')[0]}」`);
+ });
+
+ $('btnReuseLast').addEventListener('click', () => {
+ try {
+ const last = JSON.parse(localStorage.getItem(LAST_STATE_KEY) || 'null');
+ if (!last) { showToast('暫無上次設定紀錄'); return; }
+ activeConsole = last.console || 'reply';
+ renderConsoleUI();
+ applyPreset(last.preset || 'general');
+ $('fTargetPlatform').value = last.target || 'Gemini_App';
+ $('fMainInput').value = last.mainText || '';
+ $('fRefs').value = last.refs || '';
+ $('fGuardrail').value = last.guardrail || '';
+ showToast('已還原上次設定');
+ } catch (e) {}
+ });
+
+ $('recentList').addEventListener('click', (e) => {
+ const btn = e.target.closest('.load-hist-btn');
+ if (!btn) return;
+ const h = history[Number(btn.dataset.idx)];
+ if (!h) return;
+ activeConsole = h.console;
+ renderConsoleUI();
+ applyPreset(h.preset || 'general');
+ $('fTargetPlatform').value = h.target;
+ $('fMainInput').value = h.mainText;
+ $('fRefs').value = h.refs || '';
+ $('fGuardrail').value = h.guardrail || '';
+ window.scrollTo({ top: 0, behavior: 'smooth' });
+ showToast('已載入歷史紀錄，可直接繼續修改或派單');
+ });
+
+ $('btnClearHistory').addEventListener('click', () => {
+ history = [];
+ try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+ renderHistory();
+ showToast('已清空最近紀錄');
+ });
+
+ document.querySelectorAll('.mobile-bar-btn').forEach((b) => {
+ b.addEventListener('click', () => {
+ const act = b.dataset.mact;
+ if (act === 'top') window.scrollTo({ top: 0, behavior: 'smooth' });
+ if (act === 'paste') $('btnQuickPaste').click();
+ if (act === 'dispatch') triggerGenerate();
+ if (act === 'history') $('historySection').scrollIntoView({ behavior: 'smooth' });
+ });
+ });
+ }
+
+ // Init
+ try { history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch (e) { history = []; }
+ renderConsoleUI();
+ applyPreset('general');
+ renderHistory();
+ bindEvents();
+ })();
+ </script>
+</body>
+</html>
